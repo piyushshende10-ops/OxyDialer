@@ -15,7 +15,6 @@ jobs:
         run: |
           rm -rf proj && mkdir proj
           unzip -q project.zip -d proj
-          ls -la proj
 
       - uses: actions/setup-java@v4
         with:
@@ -30,8 +29,19 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build debug APK
+        shell: bash
         working-directory: proj
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: |
+          for i in 1 2 3; do
+            if gradle assembleDebug --no-daemon > ../build.log 2>&1; then exit 0; fi
+            if grep -qE "429|Could not GET|timed out" ../build.log; then sleep 60; else break; fi
+          done
+          exit 1
+
+      - name: Show errors
+        if: failure()
+        run: |
+          { echo '## Errors'; echo '```'; grep -E "^e: |What went wrong|Could not" -A4 build.log | head -40; echo '```'; } >> $GITHUB_STEP_SUMMARY
 
       - uses: actions/upload-artifact@v4
         with:
