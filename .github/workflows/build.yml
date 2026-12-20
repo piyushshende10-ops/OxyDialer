@@ -10,11 +10,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Unzip project
+      - name: Unzip newest project zip
         run: |
+          ZIP=$(git log --diff-filter=AM --name-only --pretty=format: -- '*.zip' | grep -v '^$' | head -n 1)
+          echo "Using: $ZIP"
           rm -rf proj && mkdir proj
-          unzip -q project.zip -d proj
+          unzip -q "$ZIP" -d proj
 
       - uses: actions/setup-java@v4
         with:
